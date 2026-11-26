@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hs2-config
+data:
+  ENVIRONMENT: "dev"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hs2
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hs2
+  template:
+    metadata:
+      labels:
+        app: hs2
+    spec:
+      containers:
+      - name: hs2
+        image: docker.io/poreddy1492/hs2-practice:1.0
+        ports:
+        - containerPort: 8001
+        envFrom:
+        - configMapRef:
+            name: hs2-config
+        resources:
+          requests:
+            cpu: "50m"
+            memory: "128Mi"
+          limits:
+            cpu: "250m"
+            memory: "256Mi"
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: 8001
+          initialDelaySeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /api/health
+            port: 8001
+          initialDelaySeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hs2
+spec:
+  selector:
+    app: hs2
+  ports:
+  - port: 8001
+    targetPort: 8001
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: hs2
+spec:
+  to:
+    kind: Service
+    name: hs2
+  port:
+    targetPort: 8001
+  tls:
+    termination: edge
