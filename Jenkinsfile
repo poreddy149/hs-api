@@ -3,7 +3,9 @@ def vaultSecrets = [[path: 'secret/hs2', engineVersion: 2, secretValues: [
     [envVar: 'DH_USER',     vaultKey: 'dockerhub_user'],
     [envVar: 'DH_PASS',     vaultKey: 'dockerhub_token'],
     [envVar: 'SONAR_TOKEN', vaultKey: 'sonar_token'],
-    [envVar: 'OC_TOKEN',    vaultKey: 'openshift_token']
+    [envVar: 'OC_TOKEN',    vaultKey: 'openshift_token'],
+    [envVar: 'SPLUNK_HEC_TOKEN', vaultKey: 'splunk_hec_token'],
+    [envVar: 'SPLUNK_HEC_URL',   vaultKey: 'splunk_hec_url']
 ]]]
 
 pipeline {
@@ -65,6 +67,11 @@ pipeline {
         withVault([configuration: vaultConfig, vaultSecrets: vaultSecrets]) {
           sh '''
             oc login --token=$OC_TOKEN --server=$OC_SERVER --insecure-skip-tls-verify=true
+            # Splunk settings from Vault -> Kubernetes Secret (never stored in Git)
+            oc create secret generic hs2-dev-splunk \
+              --from-literal=SPLUNK_HEC_URL="$SPLUNK_HEC_URL" \
+              --from-literal=SPLUNK_HEC_TOKEN="$SPLUNK_HEC_TOKEN" \
+              --dry-run=client -o yaml | oc apply -f -
             sed "s|IMAGE_PLACEHOLDER|$IMAGE:$TAG|" config/dev.yaml > rendered-dev.yaml
             grep "image:" rendered-dev.yaml
             oc apply -f rendered-dev.yaml

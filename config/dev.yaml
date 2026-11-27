@@ -36,6 +36,9 @@ spec:
         envFrom:
         - configMapRef:
             name: hs2-dev-config
+        - secretRef:
+            name: hs2-dev-splunk
+            optional: true
         resources:
           requests:
             cpu: "50m"
