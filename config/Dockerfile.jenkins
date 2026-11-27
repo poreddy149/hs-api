@@ -1,0 +1,9 @@
+@'
+FROM jenkins/jenkins:lts-jdk17
+USER root
+RUN apt-get update && apt-get install -y docker.io curl && \
+    curl -sL https://mirror.openshift.com/pub/openshift-v4/clients/ocp/stable/openshift-client-linux.tar.gz \
+    | tar xz -C /usr/local/bin oc && \
+    rm -rf /var/lib/apt/lists/*
+USER jenkins
+'@ | Set-Content -Path Dockerfile.jenkins -Encoding utf8
